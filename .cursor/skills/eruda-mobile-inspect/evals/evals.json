@@ -1,0 +1,20 @@
+{
+  "skill_name": "eruda-mobile-inspect",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "真机点了提交后接口好像失败了，加密的我看不到 network，帮我从 eruda MCP 把请求参数和返回解析出来，session 是 demo",
+      "expected_output": "Markdown 接口表 + 每接口 request/response 明文；说明先 get_events(console)；敏感字段脱敏"
+    },
+    {
+      "id": 2,
+      "prompt": "indonesia-ssr 进件页在手机上按钮被挡了一块，用 MCP 看一下这个按钮的 computed 样式",
+      "expected_output": "execute_script 返回 rect/font/display；对比说明 + 一条修改建议"
+    },
+    {
+      "id": 3,
+      "prompt": "帮我确认 WebView 里 cookie 有没有带上，别发完整 session",
+      "expected_output": "cookie keys + count；无完整 token"
+    }
+  ]
+}

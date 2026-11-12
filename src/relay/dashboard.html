@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>eruda-ai relay</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1rem; background: #111; color: #eee; }
+    h1 { font-size: 1.25rem; }
+    section { margin-bottom: 1.5rem; }
+    pre { background: #222; padding: 0.75rem; overflow: auto; max-height: 320px; font-size: 12px; }
+    select, button, input { font-size: 14px; margin: 0.25rem 0; }
+    .ok { color: #6f6; }
+    .bad { color: #f66; }
+  </style>
+</head>
+<body>
+  <h1>eruda-ai relay</h1>
+  <section>
+    <label>Session <select id="sessions"></select></label>
+    <button id="refresh">Refresh</button>
+  </section>
+  <section>
+    <h2>Events</h2>
+    <pre id="events"></pre>
+  </section>
+  <section>
+    <h2>Eval (dev)</h2>
+    <input id="script" style="width:100%" placeholder="return document.title" />
+    <button id="run">Run</button>
+    <pre id="evalOut"></pre>
+  </section>
+  <script>
+    const sessionsEl = document.getElementById('sessions')
+    const eventsEl = document.getElementById('events')
+    const scriptEl = document.getElementById('script')
+    const evalOut = document.getElementById('evalOut')
+    async function loadSessions() {
+      const res = await fetch('/api/sessions')
+      const data = await res.json()
+      sessionsEl.innerHTML = ''
+      for (const s of data.sessions) {
+        const opt = document.createElement('option')
+        opt.value = s.sessionId
+        opt.textContent = s.sessionId + (s.connected ? ' (online)' : '')
+        sessionsEl.appendChild(opt)
+      }
+      if (sessionsEl.value) loadEvents()
+    }
+    async function loadEvents() {
+      const id = sessionsEl.value
+      if (!id) return
+      const res = await fetch('/api/sessions/' + encodeURIComponent(id) + '/events?limit=100')
+      const data = await res.json()
+      eventsEl.textContent = JSON.stringify(data.events, null, 2)
+    }
+    document.getElementById('refresh').onclick = () => { loadSessions() }
+    sessionsEl.onchange = loadEvents
+    document.getElementById('run').onclick = async () => {
+      const id = sessionsEl.value
+      const source = scriptEl.value || 'return document.title'
+      const res = await fetch('/api/sessions/' + encodeURIComponent(id) + '/commands', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ kind: 'eval', source, timeoutMs: 8000 })
+      })
+      const text = await res.text()
+      evalOut.textContent = text
+    }
+    loadSessions()
+    setInterval(loadEvents, 2000)
+  </script>
+</body>
+</html>

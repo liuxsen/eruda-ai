@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "eruda-ai": {
+      "command": "node",
+      "args": [
+        "/Users/liujianhui01/weicai-hw/eruda-ai/dist/node/cli.js",
+        "mcp"
+      ],
+      "env": {
+        "ERUDA_AI_RELAY_URL": "http://127.0.0.1:9240",
+        "ERUDA_AI_RELAY_TOKEN": "dev"
+      }
+    }
+  }
+}

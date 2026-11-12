@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>eruda-ai playground</title>
+</head>
+<body>
+  <h1>eruda-ai playground</h1>
+  <p>Eruda → <strong>mcp</strong> → 点「连接 MCP」。session 首次随机并缓存在 localStorage（<code>eruda-ai.sessionId</code>）。query 覆盖：<code>?sessionId=my&amp;token=dev&amp;relay=ws://127.0.0.1:9240/ws</code></p>
+  <button id="fetchBtn">Fetch 404</button>
+  <script type="module">
+    import('../../dist/browser/index.mjs').then(({ default: eruda }) => {
+      eruda.init()
+      console.log('playground ready')
+    })
+
+    document.getElementById('fetchBtn').onclick = () => {
+      fetch('/missing-' + Date.now()).catch(() => {})
+    }
+  </script>
+</body>
+</html>

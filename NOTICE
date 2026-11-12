@@ -1,0 +1,4 @@
+eruda-ai bundles or depends on Eruda (https://github.com/liriliri/eruda),
+Copyright (c) surunzi, MIT License.
+
+Upstream baseline: eruda v3.4.3. See docs/upstream-sync.md for merge notes.
