@@ -1,0 +1,336 @@
+.cursor/skills/eruda-mobile-inspect/scripts/parse-console-api.mjs
+  s_8e3526eda9e6bf::t_f0b5a32e6c36b8 1-47,61-65,68-73,82,108-121,123-125,128-136,138-140,143-150,152-154,158-169,173,176,180-181
+  s_8e3526eda9e6bf::t_582ab5a2eafb36 48-60,66-67,74-81,83-107,122,126-127,137,141-142,151,155-157,170-172,174-175,177-179
+src/bridge/defaultRelayUrl.test.ts
+  s_72247403f58a33::t_2fd3125b346bbe 20-23
+  s_7cf0dcff277e3b::t_27b9d5cc0306e2 1-12,24
+  s_6686cf4e2036f0::t_bcffd84c7585d1 13-19
+.cursor/skills/eruda-mobile-inspect/references/mcp-prereq.md
+  s_8e3526eda9e6bf::t_8d84a1ce88325b 1-4,8-15,18-20
+  s_6686cf4e2036f0::t_ddbb8dbd2131a3 5-7
+  s_7cf0dcff277e3b::t_bcccb9c5a6be73 16-17
+src/bridge/index.ts
+  s_17d895fe28558e::t_80cc1128a929fb 21-32
+  s_7cf0dcff277e3b::t_7d03074ecb843c 33-37
+  s_8e3526eda9e6bf::t_ae6226d2faca54 1-8,10-15
+  s_882a62595ec683::t_258c80d7160c03 9
+  s_72247403f58a33::t_0a09ade7877f1a 16-20
+src/relay/tlsCert.ts
+  s_6686cf4e2036f0::t_e64ed90e6c82d7 1-99
+src/relay/tlsPeek.test.ts
+  s_6686cf4e2036f0::t_076eb16a3ebbae 1-13
+src/protocol/index.ts
+  s_882a62595ec683::t_073a8711ca7853 1-2
+examples/playground/index.html
+  s_fec586d55abb53::t_e329dcf61fd70f 14
+  s_8e3526eda9e6bf::t_41cfec374c3a0f 15
+  s_7cf0dcff277e3b::t_753a98171c6951 10
+  s_882a62595ec683::t_be70f9bb76f678 1-9,11-13,16-23
+src/mcp/ensureRelay.ts
+  s_01c6140c051221::t_ce6c3535b149aa 22-26
+  s_01c6140c051221::t_d7896964d3e6f2 1-21,27-49
+src/bridge/relayHistory.ts
+  s_17d895fe28558e::t_8140dfcc43403d 1-78
+src/relay/dashboard.html
+  s_882a62595ec683::t_667ec9282f166f 1-74
+src/bridge/relayHistory.test.ts
+  s_17d895fe28558e::t_9bb85ff2a17bd5 1-51
+.cursor/skills/eruda-mobile-inspect/references/console-markers.md
+  s_8e3526eda9e6bf::t_8064bf5b17ba2f 1-40
+.cursor/mcp.json
+  s_01c6140c051221::t_641dd3562350cb 1-15
+src/bridge/instrument.ts
+  s_8e3526eda9e6bf::t_6e9f30e845f4f0 55,70,98,101,138,148
+  s_8e3526eda9e6bf::t_460cf5b4c91980 31
+  s_8e3526eda9e6bf::t_0ec440d95bdf52 16,19,22-25
+  s_882a62595ec683::t_8a57120c38fa22 1-15,17-18,20-21,26-30,32-47,49-54,56-69,71-97,99-100,102-137,139-147,149-162
+  s_8e3526eda9e6bf::t_5e27054419cc9c 48
+.cursor/skills/README.md
+  s_8e3526eda9e6bf::t_cc1a5dbfaa0775 1-4,6
+  s_8e3526eda9e6bf::t_dc489c52060cde 5,7
+src/bridge/inspectSelector.test.ts
+  s_7cf0dcff277e3b::t_b43ca31db71216 1-31
+src/bridge/relayHost.test.ts
+  s_17d895fe28558e::t_dd7346da1c86ad 1-2,8-27,40-41,51-52
+  s_72247403f58a33::t_ac27d64358f53a 3-7
+  s_6686cf4e2036f0::t_00713524aba6f0 42-50
+  s_72247403f58a33::t_16d1d0bedd173c 28-39
+NOTICE
+  s_882a62595ec683::t_a9835c0cda6f12 1-4
+src/cli.ts
+  s_01c6140c051221::t_9eb5f1be6e6eeb 42
+  s_01c6140c051221::t_800b7982a2b1e7 13
+  s_1f0c5641465a1f::t_65ce3f5c16dce3 14-19
+  s_6686cf4e2036f0::t_6eb2df131885e4 20-23
+  s_6686cf4e2036f0::t_a3e8a17961d323 63-66
+  s_6686cf4e2036f0::t_e38138df0350c1 37
+  s_6686cf4e2036f0::t_76e6195f26651b 48-52
+  s_882a62595ec683::t_a85cd2fce8a0bf 1-12,24-35,38-41,53-62,67-70
+  s_1f0c5641465a1f::t_30a9ca767c5de0 36,43-47
+src/browser/index.ts
+  s_882a62595ec683::t_9a96368b3747e5 1-2
+src/relay/tlsCert.test.ts
+  s_6686cf4e2036f0::t_ea6521f321b2ce 1-15
+src/relay/eventLogCache.test.ts
+  s_1f0c5641465a1f::t_34cff098cda99b 3,14,19,31
+  s_1f0c5641465a1f::t_51b96d5aa3c697 1-2,4-13,15-18,20-30,32-44
+tsconfig.declarations.json
+  s_e1bc4928b33c38::t_5f6a9600745ac2 1-13
+src/bridge/persistedSessionId.test.ts
+  s_7cf0dcff277e3b::t_01efebf9415563 1-19
+.cursor/skills/eruda-mobile-inspect/SKILL.md
+  s_7cf0dcff277e3b::t_f16fcf2c88f0e9 82,84-89,92-95
+  s_8e3526eda9e6bf::t_42c816ac071c7f 1-81,83,90-91,96-125
+src/relay/tlsPeek.ts
+  s_6686cf4e2036f0::t_3f05634220fd0d 1-4
+src/relay/dualListen.ts
+  s_6686cf4e2036f0::t_37029bde00353a 1-41
+scripts/build.mjs
+  s_882a62595ec683::t_4abe8ac629adfa 1
+  s_882a62595ec683::t_0c71de68e3d6d3 4-38
+  s_e1bc4928b33c38::t_948f0ac12082a5 39-41
+  s_e1bc4928b33c38::t_34e288a36866c0 2
+  s_882a62595ec683::t_191ad7cc8c59dd 3
+src/mcp/server.ts
+  s_01c6140c051221::t_de99f61661f62f 7,10
+  s_882a62595ec683::t_effd2e43025e1c 1-6,8-9,11-26,28-76,95-168,184-221
+  s_01c6140c051221::t_972b7b06f05ec3 27
+  s_7cf0dcff277e3b::t_adb55a6f31f553 77-94
+  s_7cf0dcff277e3b::t_fae324d783b420 169-183
+.cursor/skills/eruda-mobile-inspect/evals/evals.json
+  s_8e3526eda9e6bf::t_2456957dd40523 1-20
+src/relay/eventLogCache.ts
+  s_1f0c5641465a1f::t_47c6535a4a7e1a 32
+  s_1f0c5641465a1f::t_9259934c85f670 143
+  s_1f0c5641465a1f::t_c40246abd69580 1-31,33-142,144-189
+src/bridge/commandExecutor.ts
+  s_7cf0dcff277e3b::t_e8ffcdce2360da 48-61
+  s_7cf0dcff277e3b::t_ed0ebe0295d781 1
+  s_882a62595ec683::t_f193e0f374e714 2-47,62-85
+src/eruda/init.ts
+  s_8e3526eda9e6bf::t_819d50b0fd5e66 17-19
+  s_882a62595ec683::t_4e4a6d69a29a64 1,3-4,9-16,22-23,25-29,37-39
+  s_8e3526eda9e6bf::t_5cbe2b3b88a4f0 2,5-8,32,35
+  s_e1bc4928b33c38::t_516b7c3997eea8 20-21,24
+  s_8e3526eda9e6bf::t_ccc89ae977dc7e 30-31,33-34,36
+src/bridge/inspectSelector.ts
+  s_e1bc4928b33c38::t_84419017b66be5 152
+  s_7cf0dcff277e3b::t_e58ef02e8d2a62 131-132
+  s_e1bc4928b33c38::t_6b53b3a6de8be9 201
+  s_7cf0dcff277e3b::t_0b45df8c5bb122 1-130,133-151,153-200,202-234
+src/relay/sessionStore.ts
+  s_882a62595ec683::t_d5f41a8de9dca2 1-7,9-24,27-36,56-72,74-77,81-107
+  s_1f0c5641465a1f::t_ef44a05d0c97af 73,78,80
+  s_1f0c5641465a1f::t_30f1063df3e8fb 25-26
+  s_1f0c5641465a1f::t_5d17d0c8825ed8 37-55
+  s_1f0c5641465a1f::t_375f9cecd0b650 79
+  s_1f0c5641465a1f::t_6b5b98b6fa1099 8
+LICENSE
+  s_882a62595ec683::t_dd61759002ae9b 1-21
+README.md
+  s_01c6140c051221::t_af626f137c94aa 45
+  s_01c6140c051221::t_c2b93376baf50a 41,43,54
+  s_7cf0dcff277e3b::t_ef4a098b8c5fa6 3,5,7,13,15,21,23,25,37,40,42,44,64,69,71,88,93
+  s_1f0c5641465a1f::t_bc0eb2daf94b6e 24
+  s_3eb08b6dc3905d::t_c5e3a38f8f4b6c 10,28,79
+  s_7cf0dcff277e3b::t_e3c58b269a7f28 30
+  s_7cf0dcff277e3b::t_4669c6440db8af 31
+  s_3eb08b6dc3905d::t_ef5f06bf4c882e 50-51,60-63
+  s_7cf0dcff277e3b::t_000caa81dec4a1 34
+  s_7cf0dcff277e3b::t_210501d25a7f88 65
+  h_7c866c4b4aec9b 85-87,89
+  s_8e3526eda9e6bf::t_1d4d340569d8be 70
+  s_6686cf4e2036f0::t_9913d530fe295a 67
+  s_6686cf4e2036f0::t_0fb634fa640cb6 36
+  s_882a62595ec683::t_2e43fe4087a1a5 1-2,4,6,8-9,11-12,14,16-20,22,26-27,29,32-33,35,38-39,46-49,52-53,55-59,66,68,72-78,80-84,90-92
+src/protocol/serialize.test.ts
+  s_882a62595ec683::t_4ab4f76b5f841f 1-17
+tsconfig.json
+  s_882a62595ec683::t_474eaf95aff8b2 1-18
+package.json
+  s_882a62595ec683::t_917bbcfdd965d5 1,4-6,12-14,16-17,19-31,33-52
+  s_3eb08b6dc3905d::t_31864827b22b74 2
+  s_72247403f58a33::t_5a96c10e67631e 3
+  h_7c866c4b4aec9b 7
+  s_3eb08b6dc3905d::t_8ce15abefe1bcf 8-11
+  s_01c6140c051221::t_ccd23780793244 32
+  s_e1bc4928b33c38::t_fc8824b1770e63 15,18
+src/bridge/parseRelayWs.ts
+  s_8e3526eda9e6bf::t_a8c68ed7ccd3e0 1-41
+src/bridge/parseRelayWs.test.ts
+  s_8e3526eda9e6bf::t_f69a3214de529f 1-14,24-33
+  s_6686cf4e2036f0::t_636a1bdca0221e 15-23
+src/bridge/relayHost.ts
+  s_6686cf4e2036f0::t_11cd160ac0613f 1,4,8
+  s_72247403f58a33::t_3e7f1329459e8b 55-70
+  s_17d895fe28558e::t_28447b58bdb258 2-3,5-7,9-54
+src/protocol/serialize.ts
+  s_882a62595ec683::t_5ca07e80d371e1 1-57
+src/bridge/client.ts
+  s_8e3526eda9e6bf::t_007247a92e3d7a 28-29,36,39-51
+  s_8e3526eda9e6bf::t_0979514a724993 70,73
+  s_882a62595ec683::t_3beccd8f3e0a14 56
+  s_8e3526eda9e6bf::t_7a3b95a8ea3e02 187-195
+  s_8e3526eda9e6bf::t_8aa5c2f5033bac 85,89,108-112
+  s_01c6140c051221::t_769458e130440e 186
+  s_72247403f58a33::t_cd4db0eebe5504 96-107
+  s_882a62595ec683::t_f9dba45326ec0c 1-17,19-27,30-35,37-38,52-55,57-69,71-72,74-84,86-88,90-95,113-136,138-185
+  s_7cf0dcff277e3b::t_bd8b092688cb35 18
+  s_7cf0dcff277e3b::t_6203a070e6d1c6 137
+src/relay/server.ts
+  s_6686cf4e2036f0::t_492ce0272fbed4 2,8-12,15,23-25
+  s_7cf0dcff277e3b::t_c9e39b07a6d8da 122-129
+  s_1f0c5641465a1f::t_730c5f749eb495 13,21-22
+  s_6686cf4e2036f0::t_9ccfbb74199355 142-150,152-156,158
+  s_882a62595ec683::t_f79a2ca42145f5 57
+  s_7cf0dcff277e3b::t_b9bb4c9a00bc63 218-224,228-235
+  s_6686cf4e2036f0::t_666cc32b481e82 182-195,197-199,204-210
+  s_882a62595ec683::t_7283d457529a69 1,3-7,14,16-20,26-48,56,58-64,66-121,130-141,151,157,159-181,196,200,211-217,225-227,236-244
+  s_6686cf4e2036f0::t_26e4d14262e16b 65
+  s_1f0c5641465a1f::t_a66c92a49288bf 201-203
+  s_1f0c5641465a1f::t_5442250dbf1f2f 49-55
+.cursor/README.md
+  s_01c6140c051221::t_23a144961aa1e4 1-5
+src/bridge/defaultRelayUrl.ts
+  s_6686cf4e2036f0::t_9e8e0138501de5 5-11,24
+  s_7cf0dcff277e3b::t_22714cfa150ccb 3-4,20-22,25
+  s_72247403f58a33::t_66dce8c0816b68 1-2
+  s_72247403f58a33::t_73b4f5ebd36b76 12-19,23
+.gitignore
+  s_882a62595ec683::t_883186f97ccfa1 1-4
+src/eruda/mcpPanel.ts
+  s_8e3526eda9e6bf::t_c9e160019fa270 452-454
+  s_8e3526eda9e6bf::t_08aab23390ec75 331-335,340-341,378,430
+  s_8e3526eda9e6bf::t_86696ebf285b82 1-2,5-7,19-26,28-29,60-64,66-68,73-74,76-78,101,104,108-111,182-184,186-187,193-198,222-225,231,238-239,278,290,294-299,302-315,328-330,336,383,385,423,431-435,437-451,456-461,471
+  s_8e3526eda9e6bf::t_4073a9f0f0c0bc 327
+  s_72247403f58a33::t_f654e1c6a223d6 54-55
+  s_7cf0dcff277e3b::t_d6e9836b8addeb 48,50-52
+  s_8e3526eda9e6bf::t_0f7691aae128a0 199-200
+  s_17d895fe28558e::t_2bb5087b19441b 3-4,15,17-18
+  s_72247403f58a33::t_03ebe5b6565870 212-215,218-219,221
+  s_8e3526eda9e6bf::t_d0222573bf1f28 201-207
+  s_7cf0dcff277e3b::t_ac5763f5362360 240-262
+  s_72247403f58a33::t_eed8ed0213ee36 284-287
+  s_72247403f58a33::t_daa1600ec35486 292
+  s_e1bc4928b33c38::t_3d34e32a5f8f56 455
+  s_8e3526eda9e6bf::t_3797732f764b83 386-387
+  s_7cf0dcff277e3b::t_0273cfaae0e469 56-58
+  s_17d895fe28558e::t_2d3efe03d3fdc4 8-10,12-14,16,27,33-42,49,53,69-72,79-99,103,114-181,188-192,208-211,216-217,220,227,229,232,263-273,277,279-282,293,317-325,337-339,342-377,380-382,384,388-422,436,463-470
+  s_8e3526eda9e6bf::t_e090b20659a758 30-32,43-47,59,65,75,100,102,105-107,112-113,185,226,228,230,233-237,274-276,283,288-289,291,316,326,379,424-429
+  s_8e3526eda9e6bf::t_66fa25ad38f68a 300-301
+  s_7cf0dcff277e3b::t_11bda0a9db083f 462
+  s_72247403f58a33::t_0f7dd86932bcfb 11
+src/protocol/types.ts
+  s_7cf0dcff277e3b::t_d36b8a8c0c3889 76-82
+  s_7cf0dcff277e3b::t_91657b8481d468 7
+  s_882a62595ec683::t_cbcfdac5041d29 1-6,8-75,83-100
+src/bridge/persistedSessionId.ts
+  s_7cf0dcff277e3b::t_878694f2672603 14-17,22,31
+  s_7cf0dcff277e3b::t_a9a9a9d676d658 1-3,6-13,18-21,23-30,32-52
+  s_7cf0dcff277e3b::t_614a64b324faf6 4-5
+docs/upstream-sync.md
+  s_882a62595ec683::t_e733dbf805bd78 1-12
+package-lock.json
+  s_3eb08b6dc3905d::t_49caf7aced1348 1-2292
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b17b166de0efd1d93d2e58353b02fdfceb97887b",
+  "prompts": {},
+  "humans": {
+    "h_7c866c4b4aec9b": {
+      "author": "liujianhui01 <liujianhui01@weicai.com.cn>"
+    }
+  },
+  "sessions": {
+    "s_01c6140c051221": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "599bef33-8f35-4112-8771-2cf5ff24b5e4",
+        "model": "composer-2.5"
+      },
+      "human_author": "liujianhui01 <liujianhui01@weicai.com.cn>"
+    },
+    "s_17d895fe28558e": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "c3a5ece5-9ea4-4df4-ae55-8f74748adaa7",
+        "model": "composer-2.5"
+      },
+      "human_author": "liujianhui01 <liujianhui01@weicai.com.cn>"
+    },
+    "s_1f0c5641465a1f": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "3300bd2d-77e2-459d-8530-390b09f95498",
+        "model": "composer-2.5"
+      },
+      "human_author": "liujianhui01 <liujianhui01@weicai.com.cn>"
+    },
+    "s_3eb08b6dc3905d": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "627a57d8-7bf5-412e-a6a2-9a3bdb3e52f8",
+        "model": "composer-2.5"
+      },
+      "human_author": "liujianhui01 <liujianhui01@weicai.com.cn>"
+    },
+    "s_6686cf4e2036f0": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "1fc80548-34cd-40c3-8897-6512b32929fa",
+        "model": "grok-4.6"
+      },
+      "human_author": "liujianhui01 <liujianhui01@weicai.com.cn>"
+    },
+    "s_72247403f58a33": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "9bbdf1be-27e6-4d8b-969d-516c8f1fbe7b",
+        "model": "composer-2.5"
+      },
+      "human_author": "liujianhui01 <liujianhui01@weicai.com.cn>"
+    },
+    "s_7cf0dcff277e3b": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "1cba94b2-0264-4385-b2f9-4c2c69ecc5a7",
+        "model": "composer-2.5"
+      },
+      "human_author": "liujianhui01 <liujianhui01@weicai.com.cn>"
+    },
+    "s_882a62595ec683": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "6e7a50ca-c117-43f8-8228-b09b60a5dd5c",
+        "model": "composer-2.5"
+      },
+      "human_author": "liujianhui01 <liujianhui01@weicai.com.cn>"
+    },
+    "s_8e3526eda9e6bf": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "ccbd020b-f13b-478f-9806-d77304332e48",
+        "model": "composer-2.5"
+      },
+      "human_author": "liujianhui01 <liujianhui01@weicai.com.cn>"
+    },
+    "s_e1bc4928b33c38": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "f6156400-ad1a-4ea2-a482-4da0cf434504",
+        "model": "composer-2.5"
+      },
+      "human_author": "liujianhui01 <liujianhui01@weicai.com.cn>"
+    },
+    "s_fec586d55abb53": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "1b6d93bc-1c17-482d-b2eb-cc73109722c9",
+        "model": "composer-2.5"
+      },
+      "human_author": "liujianhui01 <liujianhui01@weicai.com.cn>"
+    }
+  }
+}
