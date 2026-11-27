@@ -7,7 +7,7 @@
         "mcp"
       ],
       "env": {
-        "ERUDA_AI_RELAY_URL": "http://127.0.0.1:9240",
+        "ERUDA_AI_RELAY_URL": "http://127.0.0.1:3080",
         "ERUDA_AI_RELAY_TOKEN": "dev"
       }
     }

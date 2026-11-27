@@ -25,7 +25,7 @@ MCP 工具与接线见 [references/mcp-prereq.md](references/mcp-prereq.md)。Co
 2. 让用户在真机**再操作一次**目标接口/页面（否则没有新 console）
 3. `get_events`：`types=console`，`limit` 200～500；增量用 `since`（上一轮最大 `ts`）
 
-**不要**用 `get_network` 的 body 当业务 JSON（多为密文）；以 console 解析结果为准。
+`get_network` 已返回 **Native-HTTP** console 配对明文；复杂 H5 老日志仍可用 `parse-console-api.mjs` 解析 `get_events`。
 
 ---
 

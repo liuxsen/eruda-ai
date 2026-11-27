@@ -1,0 +1,15 @@
+{
+    "keep": {
+        "days": true,
+        "amount": 14
+    },
+    "auditLog": "/Users/liujianhui01/weicai-hw/eruda-ai/logs/.3cf7832035c135bd3337116d1dcc8a0810cea5d8-audit.json",
+    "files": [
+        {
+            "date": 1795762165888,
+            "name": "/Users/liujianhui01/weicai-hw/eruda-ai/logs/app-2026-11-27.log",
+            "hash": "ac46e8e42a2cfe144f8ef1c58a2d549d876d6c85f569b34876e6f92f5557507f"
+        }
+    ],
+    "hashType": "sha256"
+}

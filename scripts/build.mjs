@@ -32,10 +32,20 @@ await esbuild.build({
   external: ['ws'],
 })
 
+await esbuild.build({
+  entryPoints: [join(root, 'src/mcp/index.ts')],
+  bundle: true,
+  format: 'esm',
+  outfile: join(distNode, 'mcp.js'),
+  platform: 'node',
+  sourcemap: true,
+  external: ['ws'],
+})
+
 const dashboard = readFileSync(join(root, 'src/relay/dashboard.html'), 'utf8')
 mkdirSync(join(distNode, 'relay'), { recursive: true })
 writeFileSync(join(distNode, 'relay/dashboard.html'), dashboard)
 
 execSync('npx tsc -p tsconfig.declarations.json', { cwd: root, stdio: 'inherit' })
 
-console.log('build ok: dist/browser/index.mjs, dist/browser/index.d.ts, dist/node/cli.js')
+console.log('build ok: dist/browser/index.mjs, dist/browser/index.d.ts, dist/node/cli.js, dist/node/mcp.js')

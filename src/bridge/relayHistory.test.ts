@@ -32,14 +32,14 @@ describe('relayHostHistory', () => {
     }
     assert.equal(loadRelayHostHistory().length, MAX_RELAY_HOST_HISTORY)
     addRelayHostHistory('10.0.0.1:9240')
-    assert.equal(loadRelayHostHistory()[0]?.hostPort, '10.0.0.1:9240')
+    assert.equal(loadRelayHostHistory()[0]?.label, '10.0.0.1:9240')
   })
 
   it('removes one and clears all', () => {
     addRelayHostHistory('192.168.1.1:9240')
     addRelayHostHistory('192.168.1.2:9240')
     removeRelayHostHistory('192.168.1.1:9240')
-    assert.deepEqual(loadRelayHostHistory().map(e => e.hostPort), ['192.168.1.2:9240'])
+    assert.deepEqual(loadRelayHostHistory().map(e => e.label), ['192.168.1.2:9240'])
     clearRelayHostHistory()
     assert.equal(store.has(RELAY_HOST_HISTORY_KEY), false)
   })

@@ -1,18 +1,29 @@
 export {
   BridgeClient,
+  BRIDGE_MAX_RECONNECT_ATTEMPTS,
   connectBridge,
   disconnectBridge,
   getActiveBridge,
   type BridgeConfig,
   type BridgeConnectionState,
+  type ConnectBridgeOptions,
 } from './client.js'
-export { executeCommand } from './commandExecutor.js'
+export { loadMcpAutoLink, saveMcpAutoLink, toggleMcpAutoLink, MCP_AUTO_LINK_KEY } from './mcpLinkPrefs.js'
 export {
-  formatRelayWsUrl,
-  loadSavedRelayWsUrl,
-  parseRelayWsUrl,
-  saveRelayWsUrl,
-} from './parseRelayWs.js'
+  DEFAULT_TEAM_RELAY_BASE_PATH,
+  parseRelayTarget,
+  type ParseRelayTargetOptions,
+  type ParsedRelayTarget,
+} from './parseRelayTarget.js'
+export { resolveDefaultRelayWsUrl } from './defaultRelayUrl.js'
+export {
+  coerceLoopbackDevRelayBase,
+  normalizeRelayWsUrl,
+  relayWsBasesMatch,
+  resolveRelayWsUrl,
+} from './relayWs.js'
+export { executeCommand } from './commandExecutor.js'
+export { ensurePageInstrument, setBridgeEventSink } from './instrument.js'
 export {
   hostPortToRelayUrl,
   isRelayDevHost,
@@ -25,9 +36,11 @@ export {
   addRelayHostHistory,
   clearRelayHostHistory,
   loadLastRelayHostPort,
+  loadLastRelayTarget,
   loadRelayHostHistory,
   removeRelayHostHistory,
   saveLastRelayHostPort,
+  saveLastRelayTarget,
   type RelayHostEntry,
 } from './relayHistory.js'
 export {

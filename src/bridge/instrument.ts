@@ -1,4 +1,13 @@
 import {
+  finalizeConsoleBundle,
+  noteHeldFrontLog,
+  pruneHeldFrontLogs,
+  stripGroupTitle,
+  type GroupCapture,
+  type HeldFrontLog,
+} from './consoleBundle.js'
+import { stampPageUrl } from './pageContext.js'
+import {
   previewBody,
   redactHeaders,
   serializeArgs,
@@ -8,34 +17,101 @@ import {
   type UpNetwork,
 } from '../protocol/index.js'
 
-export interface InstrumentHandlers {
-  onEvent: (event: UpEvent) => void
+type EventSink = (event: UpEvent) => void
+
+let pageInstrumentInstalled = false
+let bridgeEventSink: EventSink | null = null
+
+/** Active relay client registers here; console hooks stay on the page for Eruda's Console panel. */
+export function setBridgeEventSink(sink: EventSink | null): void {
+  bridgeEventSink = sink
 }
 
-let installed = false
-let eventSink: InstrumentHandlers['onEvent'] | null = null
+function relayEvent(event: UpEvent): void {
+  bridgeEventSink?.(event)
+}
 
-export function installInstrument(handlers: InstrumentHandlers): void {
-  eventSink = handlers.onEvent
-  if (installed || typeof window === 'undefined') return
-  installed = true
+/**
+ * Patch page console / network after `eruda.init()` so Eruda Console and relay share one stream.
+ * Relay: `console.group` children are buffered and sent as one `consoleBundle` on `groupEnd`.
+ */
+export function ensurePageInstrument(): void {
+  if (pageInstrumentInstalled || typeof window === 'undefined') return
+  pageInstrumentInstalled = true
 
   const emit = (event: UpEvent) => {
-    eventSink?.(event)
+    flushExpiredFrontLogs()
+    relayEvent(stampPageUrl(event))
   }
+
+  const groupStack: GroupCapture[] = []
+  const heldFrontLogs: HeldFrontLog[] = []
+
+  function flushExpiredFrontLogs(): void {
+    for (const line of pruneHeldFrontLogs(heldFrontLogs)) {
+      relayEvent({
+        type: 'console',
+        level: line.level,
+        args: line.args,
+        ts: line.ts,
+      })
+    }
+  }
+
+  function relayConsoleLine(level: ConsoleLevel, args: unknown[], ts: number): void {
+    const serialized = serializeArgs(args)
+    if (groupStack.length > 0) {
+      groupStack[groupStack.length - 1]!.lines.push({ level, args: serialized, ts })
+      return
+    }
+    if (noteHeldFrontLog(heldFrontLogs, level, serialized, ts)) return
+    emit({
+      type: 'console',
+      level,
+      args: serialized,
+      ts,
+    })
+  }
+
+  let consoleGroupDepth = 0
 
   const levels: ConsoleLevel[] = ['log', 'info', 'warn', 'error', 'debug']
   for (const level of levels) {
     const orig = console[level].bind(console)
     console[level] = (...args: unknown[]) => {
-      emit({
-        type: 'console',
-        level,
-        args: serializeArgs(args),
-        ts: Date.now(),
-      })
-      orig(...args)
+      relayConsoleLine(level, args, Date.now())
+      return orig(...args)
     }
+  }
+
+  const patchGroup = (collapsed: boolean, orig: (...a: unknown[]) => void) => {
+    return (...args: unknown[]) => {
+      const serialized = serializeArgs(args)
+      const title = stripGroupTitle(serialized)
+      groupStack.push({
+        collapsed,
+        titleArgs: serialized,
+        title,
+        lines: [],
+        startTs: Date.now(),
+        depth: consoleGroupDepth,
+      })
+      consoleGroupDepth += 1
+      return orig(...args)
+    }
+  }
+  console.group = patchGroup(false, console.group.bind(console))
+  console.groupCollapsed = patchGroup(true, console.groupCollapsed.bind(console))
+
+  const origGroupEnd = console.groupEnd.bind(console)
+  console.groupEnd = () => {
+    consoleGroupDepth = Math.max(0, consoleGroupDepth - 1)
+    const frame = groupStack.pop()
+    if (frame) {
+      const endTs = Date.now()
+      emit(finalizeConsoleBundle(frame, endTs, heldFrontLogs))
+    }
+    return origGroupEnd()
   }
 
   window.addEventListener('error', ev => {
@@ -159,4 +235,10 @@ export function installInstrument(handlers: InstrumentHandlers): void {
     }
     return origSend.apply(this, args as never)
   }
+}
+
+/** @deprecated use ensurePageInstrument + setBridgeEventSink */
+export function installInstrument(handlers: { onEvent: EventSink }): void {
+  ensurePageInstrument()
+  setBridgeEventSink(handlers.onEvent)
 }

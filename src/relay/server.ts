@@ -4,13 +4,22 @@ import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import type { DownCommand, UpEvent, WsEnvelopeUp } from '../protocol/index.js'
+import type { DownCommand, UpEvent } from '../protocol/index.js'
+
+/** @deprecated legacy local relay uplink envelope */
+type LegacyUpEnvelope = {
+  dir: 'up'
+  sessionId: string
+  events?: UpEvent[]
+  event?: UpEvent
+}
 import {
   attachUpgradeToHttpServers,
   createSharedWebSocketServer,
   listenHttpAndHttps,
 } from './dualListen.js'
 import { EventLogCache, resolveEventLogCacheOptions } from './eventLogCache.js'
+import { extractNativeHttpCalls } from './nativeHttp.js'
 import { SessionStore } from './sessionStore.js'
 import { loadRelayTlsOptions } from './tlsCert.js'
 
@@ -107,11 +116,9 @@ export function startRelay(options: RelayOptions): void {
     if (req.method === 'GET' && netMatch) {
       const sessionId = decodeURIComponent(netMatch[1]!)
       const failedOnly = url.searchParams.get('failedOnly') === 'true'
-      let events = store.queryEvents(sessionId, undefined, 500, ['network'])
-      if (failedOnly) {
-        events = events.filter(e => e.type === 'network' && (e.phase === 'error' || (e.status ?? 0) >= 400))
-      }
-      sendJson(res, 200, { events })
+      const events = store.queryEvents(sessionId, undefined, 500, ['console', 'network'])
+      const calls = extractNativeHttpCalls(events, { failedOnly })
+      sendJson(res, 200, { calls })
       return
     }
 
@@ -168,7 +175,7 @@ export function startRelay(options: RelayOptions): void {
     store.setConnected(sessionId, true, ws)
     ws.on('message', data => {
       try {
-        const msg = JSON.parse(String(data)) as WsEnvelopeUp
+        const msg = JSON.parse(String(data)) as LegacyUpEnvelope
         if (msg.dir !== 'up' || msg.sessionId !== sessionId) return
         const events = msg.events ?? (msg.event ? [msg.event] : [])
         store.appendEvents(sessionId, events as UpEvent[])
@@ -195,7 +202,7 @@ export function startRelay(options: RelayOptions): void {
   const onListening = () => {
     console.log(`eruda-ai relay http://127.0.0.1:${options.port} (ws path /ws)`)
     if (httpsServer) {
-      console.log(`eruda-ai relay https://<lan-ip>:${options.port} (wss path /ws, self-signed unless --tls-cert)`)
+      console.log(`eruda-ai relay https://<lan-ip>:${options.port} (wss path /ws)`)
     }
     console.log(`token: ${options.token}`)
     if (eventLog) {

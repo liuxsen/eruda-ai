@@ -1,11 +1,12 @@
 import { DEFAULT_RELAY_PORT, relayWsScheme } from './defaultRelayUrl.js'
+import { DEFAULT_TEAM_RELAY_BASE_PATH } from './parseRelayTarget.js'
 
-/** `192.168.0.1:9240` or `ws://host:port/ws` → relay WebSocket base URL. */
+/** `192.168.0.1:3080` → relay WebSocket URL. */
 export function hostPortToRelayUrl(hostPort: string, pageProtocol?: string): string {
   const hp = normalizeRelayHostPort(hostPort)
   if (!hp) return ''
   const [host, port] = hp.includes(':') ? splitHostPort(hp) : [hp, String(DEFAULT_RELAY_PORT)]
-  return `${relayWsScheme(pageProtocol)}//${host}:${port}/ws`
+  return `${relayWsScheme(pageProtocol)}//${host}:${port}${DEFAULT_TEAM_RELAY_BASE_PATH}/ws`
 }
 
 function splitHostPort(hp: string): [string, string] {
@@ -19,7 +20,7 @@ export function normalizeRelayHostPort(input: string): string | null {
   const trimmed = input.trim()
   if (!trimmed) return null
 
-  if (/^wss?:\/\//i.test(trimmed)) {
+  if (/^https?:\/\//i.test(trimmed) || /^wss?:\/\//i.test(trimmed)) {
     try {
       const u = new URL(trimmed)
       const port = u.port || String(DEFAULT_RELAY_PORT)
@@ -53,7 +54,6 @@ function isValidHostToken(host: string): boolean {
   return /^[a-zA-Z0-9.-]+$/.test(host)
 }
 
-/** Relay runs on the dev machine — not on the page's public origin (e.g. test.weicai.com.cn). */
 export function isRelayDevHost(host: string): boolean {
   const h = host.trim().toLowerCase()
   if (!h) return false

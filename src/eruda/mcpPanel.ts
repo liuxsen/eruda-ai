@@ -5,26 +5,45 @@ import {
   connectBridge,
   disconnectBridge,
   getActiveBridge,
-  hostPortToRelayUrl,
-  loadLastRelayHostPort,
+  loadLastRelayTarget,
+  loadMcpAutoLink,
   loadRelayHostHistory,
-  isRelayDevHost,
-  normalizeRelayHostPort,
+  parseRelayTarget,
   removeRelayHostHistory,
-  saveLastRelayHostPort,
+  saveLastRelayTarget,
+  saveMcpAutoLink,
+  DEFAULT_TEAM_RELAY_BASE_PATH,
+  relayWsBasesMatch,
   type BridgeConfig,
 } from '../bridge/index.js'
 import { resolveDefaultRelayWsUrl } from '../bridge/defaultRelayUrl.js'
+import { coerceLoopbackDevRelayBase } from '../bridge/relayWs.js'
 import { getOrCreatePersistedSessionId } from '../bridge/persistedSessionId.js'
 
 export interface McpPanelDefaults {
   relayUrl?: string
   sessionId?: string
   token?: string
+  clientVersion?: string
+  /** Dev relay port on same host (e.g. 3080 for eruda-server). */
+  relayPort?: number
+  /** Relay WebSocket base path (default `/eruda-mcp/ws`). */
+  relayBasePath?: string
 }
+
+/** eruda-server default (Nuxt dev :3000 → same host :3080). */
+const ERUDA_MCP_RELAY_PORT = 3080
 
 let panelDefaults: McpPanelDefaults = {}
 let panelRelayOverride: string | null = null
+let mcpPanelRegistered = false
+let pendingHistoryLabel: string | null = null
+let pendingHistoryRelayUrl: string | undefined
+let panelStatusSink: (() => void) | null = null
+
+function notifyMcpPanelStatus(): void {
+  panelStatusSink?.()
+}
 
 export function setMcpPanelDefaults(defaults: McpPanelDefaults): void {
   panelDefaults = { ...defaults }
@@ -34,110 +53,210 @@ export function setMcpPanelRelayUrl(relayUrl: string | null): void {
   panelRelayOverride = relayUrl
 }
 
-function relayUrlFromLastHost(): string | null {
-  const last = loadLastRelayHostPort()
+function parseOpts() {
+  return {
+    defaultBasePath: panelDefaults.relayBasePath ?? DEFAULT_TEAM_RELAY_BASE_PATH,
+  }
+}
+
+function relayFromLastTarget(): string | null {
+  const last = loadLastRelayTarget()
   if (!last) return null
-  return hostPortToRelayUrl(last)
+  if (last.relayUrl?.trim()) return last.relayUrl.trim()
+  const parsed = parseRelayTarget(last.label, parseOpts())
+  return parsed?.relayUrl ?? null
+}
+
+function resolveOriginDefaultRelayUrl(): string | null {
+  const basePath = panelDefaults.relayBasePath ?? DEFAULT_TEAM_RELAY_BASE_PATH
+  return resolveDefaultRelayWsUrl(undefined, undefined, {
+    basePath,
+    relayPort: preferredRelayPort(),
+  })
 }
 
 export function resolveMcpBridgeConfig(
   bridge?: McpPanelDefaults,
-): Pick<BridgeConfig, 'relayUrl' | 'sessionId' | 'token'> {
+): Pick<BridgeConfig, 'relayUrl' | 'sessionId' | 'token' | 'clientVersion'> {
   const q = typeof location !== 'undefined' ? new URLSearchParams(location.search) : null
+  const clientVersion =
+    bridge?.clientVersion ?? panelDefaults.clientVersion ?? '0.1.0'
+  const rawRelay =
+    panelRelayOverride ??
+    bridge?.relayUrl ??
+    q?.get('relay') ??
+    panelDefaults.relayUrl ??
+    relayFromLastTarget() ??
+    resolveOriginDefaultRelayUrl() ??
+    ''
   return {
-    relayUrl:
-      panelRelayOverride ??
-      bridge?.relayUrl ??
-      q?.get('relay') ??
-      panelDefaults.relayUrl ??
-      relayUrlFromLastHost() ??
-      resolveDefaultRelayWsUrl() ??
-      '',
+    relayUrl: rawRelay ? coerceLoopbackDevRelayBase(rawRelay) : '',
     sessionId: getOrCreatePersistedSessionId(
       bridge?.sessionId ?? q?.get('sessionId') ?? panelDefaults.sessionId ?? null,
     ),
     token: bridge?.token ?? q?.get('token') ?? panelDefaults.token ?? 'dev',
+    clientVersion,
   }
 }
 
 const PANEL_CSS = `
+.eruda-mcp-panel-host {
+  height: 100%;
+  overflow: hidden;
+}
 .eruda-mcp-panel {
-  padding: 12px;
+  height: 100%;
+  padding: 10px 12px 14px;
   font-size: 12px;
   line-height: 1.45;
   color: var(--eruda-fg, #333);
   box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
 }
 .eruda-mcp-panel * {
   box-sizing: border-box;
 }
 .eruda-mcp-panel h3 {
-  margin: 0 0 10px;
-  font-size: 13px;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.eruda-mcp-panel .eruda-mcp-hint {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  font-size: 11px;
+  line-height: 1.45;
+  border-radius: 8px;
+  background: rgba(26, 115, 232, 0.08);
+  border: 1px solid rgba(26, 115, 232, 0.18);
+}
+.eruda-mcp-panel .eruda-mcp-hint strong {
   font-weight: 600;
 }
-.eruda-mcp-panel .eruda-mcp-label {
-  display: block;
-  margin-bottom: 6px;
+.eruda-mcp-panel .eruda-mcp-card {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--eruda-border, #e8eaed);
+  background: rgba(0, 0, 0, 0.02);
+}
+.eruda-mcp-panel .eruda-mcp-section {
+  margin-bottom: 12px;
+}
+.eruda-mcp-panel .eruda-mcp-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.eruda-mcp-panel .eruda-mcp-section-title {
   font-size: 11px;
-  opacity: 0.8;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.7;
 }
 .eruda-mcp-panel .eruda-mcp-field {
   display: flex;
   gap: 8px;
-  margin-bottom: 10px;
 }
 .eruda-mcp-panel .eruda-mcp-input {
   flex: 1;
   min-width: 0;
-  padding: 8px 10px;
+  width: 100%;
+  padding: 9px 11px;
   border: 1px solid var(--eruda-border, #dadce0);
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 12px;
   background: var(--eruda-bg, #fff);
   color: inherit;
+  outline: none;
+}
+.eruda-mcp-panel .eruda-mcp-input:focus {
+  border-color: #1a73e8;
+  box-shadow: 0 0 0 2px rgba(26, 115, 232, 0.15);
+}
+.eruda-mcp-panel .eruda-mcp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12px;
+}
+.eruda-mcp-panel .eruda-mcp-switch {
+  flex-shrink: 0;
+  min-width: 44px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--eruda-border, #dadce0);
+  background: var(--eruda-bg, #fff);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  color: inherit;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+.eruda-mcp-panel .eruda-mcp-switch.is-on {
+  border-color: #1a73e8;
+  background: rgba(26, 115, 232, 0.14);
+  color: #1a73e8;
 }
 .eruda-mcp-panel .eruda-mcp-toggle {
   width: 100%;
-  padding: 10px 12px;
-  margin-bottom: 10px;
+  padding: 11px 12px;
+  margin-bottom: 12px;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   background: #1a73e8;
   color: #fff;
+  transition: background 0.15s, transform 0.05s;
+}
+.eruda-mcp-panel .eruda-mcp-toggle:active {
+  transform: scale(0.99);
 }
 .eruda-mcp-panel .eruda-mcp-toggle.is-on {
-  background: #5f6368;
+  background: transparent;
+  border: 1px solid rgba(217, 48, 37, 0.45);
+  color: #d93025;
+}
+.eruda-mcp-panel .eruda-mcp-toggle.is-on:active {
+  background: rgba(217, 48, 37, 0.08);
 }
 .eruda-mcp-panel .eruda-mcp-history {
-  margin: 0 0 8px;
-  padding: 0;
+  margin: 0;
+  padding: 4px;
   list-style: none;
-  max-height: 160px;
+  max-height: 148px;
   overflow-y: auto;
   border: 1px solid var(--eruda-border, #e8eaed);
-  border-radius: 6px;
+  border-radius: 8px;
+  background: var(--eruda-bg, #fff);
 }
 .eruda-mcp-panel .eruda-mcp-history-item {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 6px;
-  border-bottom: 1px solid var(--eruda-border, #f1f3f4);
+  padding: 2px;
+  border-radius: 6px;
 }
-.eruda-mcp-panel .eruda-mcp-history-item:last-child {
-  border-bottom: none;
+.eruda-mcp-panel .eruda-mcp-history-item + .eruda-mcp-history-item {
+  margin-top: 2px;
 }
 .eruda-mcp-panel .eruda-mcp-pick {
   flex: 1;
   min-width: 0;
   text-align: left;
-  padding: 6px 8px;
+  padding: 7px 8px;
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
   background: transparent;
   color: inherit;
   font-size: 12px;
@@ -147,48 +266,125 @@ const PANEL_CSS = `
   white-space: nowrap;
 }
 .eruda-mcp-panel .eruda-mcp-pick:hover {
-  background: rgba(26, 115, 232, 0.08);
+  background: rgba(26, 115, 232, 0.1);
 }
 .eruda-mcp-panel .eruda-mcp-del,
 .eruda-mcp-panel .eruda-mcp-clear {
-  padding: 6px 10px;
+  padding: 4px 8px;
   border: none;
-  border-radius: 4px;
+  border-radius: 6px;
   font-size: 11px;
   cursor: pointer;
   background: transparent;
   color: var(--eruda-fg, #5f6368);
+  opacity: 0.85;
+}
+.eruda-mcp-panel .eruda-mcp-clear:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 .eruda-mcp-panel .eruda-mcp-del {
-  padding: 4px 8px;
-  font-size: 14px;
+  padding: 4px 10px;
+  font-size: 16px;
   line-height: 1;
+  opacity: 0.55;
 }
 .eruda-mcp-panel .eruda-mcp-del:hover,
-.eruda-mcp-panel .eruda-mcp-clear:hover {
-  background: rgba(217, 48, 37, 0.08);
+.eruda-mcp-panel .eruda-mcp-clear:hover:not(:disabled) {
+  background: rgba(217, 48, 37, 0.1);
   color: #d93025;
+  opacity: 1;
 }
 .eruda-mcp-panel .eruda-mcp-history-empty {
-  padding: 12px;
+  padding: 14px 10px;
   text-align: center;
   font-size: 11px;
-  opacity: 0.65;
+  opacity: 0.55;
+  line-height: 1.4;
 }
-.eruda-mcp-panel .eruda-mcp-history-bar {
+.eruda-mcp-panel .eruda-mcp-status-card {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--eruda-border, #e8eaed);
+  background: rgba(0, 0, 0, 0.02);
+}
+.eruda-mcp-panel .eruda-mcp-status-card.is-connected {
+  border-color: rgba(30, 142, 62, 0.35);
+  background: rgba(30, 142, 62, 0.06);
+}
+.eruda-mcp-panel .eruda-mcp-status-card.is-pending {
+  border-color: rgba(227, 116, 0, 0.35);
+  background: rgba(227, 116, 0, 0.06);
+}
+.eruda-mcp-panel .eruda-mcp-status-head {
   display: flex;
-  justify-content: flex-end;
-  margin-bottom: 10px;
+  align-items: center;
+  margin-bottom: 8px;
 }
-.eruda-mcp-panel .eruda-mcp-status {
+.eruda-mcp-panel .eruda-mcp-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
   font-size: 11px;
-  opacity: 0.85;
-  white-space: pre-wrap;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.eruda-mcp-panel .eruda-mcp-badge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.9;
+}
+.eruda-mcp-panel .eruda-mcp-badge.is-ok {
+  color: #1e8e3e;
+  background: rgba(30, 142, 62, 0.12);
+}
+.eruda-mcp-panel .eruda-mcp-badge.is-pending {
+  color: #e37400;
+  background: rgba(227, 116, 0, 0.12);
+}
+.eruda-mcp-panel .eruda-mcp-badge.is-off {
+  color: #5f6368;
+  background: rgba(95, 99, 104, 0.12);
+}
+.eruda-mcp-panel .eruda-mcp-kv {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: 4px 8px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.eruda-mcp-panel .eruda-mcp-kv + .eruda-mcp-kv {
+  margin-top: 6px;
+}
+.eruda-mcp-panel .eruda-mcp-kv .k {
+  opacity: 0.55;
+  font-weight: 500;
+}
+.eruda-mcp-panel .eruda-mcp-kv .v {
+  word-break: break-all;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+}
+.eruda-mcp-panel .eruda-mcp-status-foot {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--eruda-border, #e8eaed);
+  font-size: 10px;
+  opacity: 0.6;
+  line-height: 1.4;
 }
 .eruda-mcp-panel .eruda-mcp-err {
-  margin-bottom: 8px;
+  margin: 6px 0 0;
+  padding: 6px 8px;
   font-size: 11px;
   color: #d93025;
+  border-radius: 6px;
+  background: rgba(217, 48, 37, 0.08);
 }
 `
 
@@ -207,37 +403,184 @@ function liciaHost($el: unknown): HTMLElement | null {
   return null
 }
 
-function defaultHostPortForInput(): string {
-  const last = loadLastRelayHostPort()
-  if (last) {
-    const [host] = last.includes(':') ? last.split(/:(?=\d+$)/) : [last]
-    if (isRelayDevHost(host)) return last
+function preferredRelayPort(): number | undefined {
+  if (panelDefaults.relayPort != null) return panelDefaults.relayPort
+  if (typeof location !== 'undefined' && location.port === '3000') {
+    return ERUDA_MCP_RELAY_PORT
   }
-  if (typeof location !== 'undefined' && location.hostname) {
-    const fromPage = normalizeRelayHostPort(location.hostname)
-    const pageHost = fromPage?.split(':')[0] ?? ''
-    if (fromPage && isRelayDevHost(pageHost)) return fromPage
-  }
-  return ''
+  return panelDefaults.relayPort
 }
 
-function statusText(): string {
+function defaultRelayInputValue(): string {
+  const last = loadLastRelayTarget()
+  if (last?.label) return last.label
+  const origin = resolveOriginDefaultRelayUrl()
+  if (!origin) return ''
+  const parsed = parseRelayTarget(origin, parseOpts())
+  return parsed?.label ?? origin.replace(/^wss?:\/\//, '')
+}
+
+function coerceRelayInput(input: string): { relayUrl: string; label: string } | null {
+  const trimmed = input.trim()
+  if (!trimmed) return null
+  let parsed = parseRelayTarget(trimmed, parseOpts())
+  if (!parsed && typeof location !== 'undefined') {
+    parsed = parseRelayTarget(`${location.protocol}//${trimmed}`, parseOpts())
+  }
+  return parsed
+}
+
+export function connectMcp(relayInput?: string): boolean {
+  if (relayInput !== undefined && relayInput.trim()) {
+    const applied = applyRelayInput(relayInput)
+    if (!applied) return false
+  }
+  const resolved = resolveMcpBridgeConfig()
+  if (!resolved.relayUrl?.trim()) {
+    console.warn('[eruda-ai] MCP: set relay URL (default is current origin)')
+    return false
+  }
+  const existing = getActiveBridge()
+  if (existing) {
+    const sameRelay = relayWsBasesMatch(existing.getConfig().relayUrl, resolved.relayUrl)
+    const state = existing.getConnectionState()
+    if (sameRelay && (state === 'connected' || state === 'connecting')) {
+      return true
+    }
+    disconnectBridge()
+  }
+  connectBridge(resolved, {
+    onFirstOpen: cfg => {
+      if (pendingHistoryLabel) {
+        addRelayHostHistory(pendingHistoryLabel, pendingHistoryRelayUrl ?? cfg.relayUrl)
+        pendingHistoryLabel = null
+        pendingHistoryRelayUrl = undefined
+      }
+    },
+    onStateChange: () => notifyMcpPanelStatus(),
+  })
+  console.info('[eruda-ai] MCP connecting', resolved.sessionId, resolved.relayUrl)
+  return true
+}
+
+export function shouldAutoConnectMcp(): boolean {
+  return loadMcpAutoLink(true)
+}
+
+export function autoConnectMcp(): boolean {
+  if (!shouldAutoConnectMcp()) return false
+  if (isMcpConnected() || isMcpConnecting()) return isMcpConnected()
+  const presetRelay = panelDefaults.relayUrl?.trim()
+  if (!presetRelay) {
+    const origin = resolveOriginDefaultRelayUrl()
+    if (origin) {
+      applyRelayInput(origin)
+    } else {
+      const last = loadLastRelayTarget()
+      if (last) applyRelayInput(last.relayUrl ?? last.label)
+    }
+  }
+  return connectMcp()
+}
+
+interface StatusSnapshot {
+  relay: string
+  session: string
+  state: string
+  connected: boolean
+  pending: boolean
+}
+
+function activeRelayMatchesSelection(client: NonNullable<ReturnType<typeof getActiveBridge>>): boolean {
+  const selected = resolveMcpBridgeConfig().relayUrl
+  if (!selected.trim()) return false
+  return relayWsBasesMatch(client.getConfig().relayUrl, selected)
+}
+
+function statusSnapshot(): StatusSnapshot {
   const client = getActiveBridge()
   const cfg = resolveMcpBridgeConfig()
-  const relayDisplay = cfg.relayUrl.replace(/^wss?:\/\//, '')
+  const relayDisplay = cfg.relayUrl.replace(/^wss?:\/\//, '') || '—'
   if (!client) {
-    return `未连接\nrelay: ${relayDisplay}\nsession: ${cfg.sessionId}\n填写 IP:端口 后点连接`
+    return {
+      relay: relayDisplay,
+      session: cfg.sessionId,
+      state: 'disconnected',
+      connected: false,
+      pending: false,
+    }
   }
-  const state = client.getConnectionState()
-  return `relay: ${relayDisplay}\nsession: ${cfg.sessionId}\n状态: ${state}`
+  const rawState = client.getConnectionState()
+  const matches = activeRelayMatchesSelection(client)
+  const state =
+    rawState !== 'disconnected' && !matches ? 'disconnected' : rawState
+  return {
+    relay: relayDisplay,
+    session: cfg.sessionId,
+    state,
+    connected: state === 'connected',
+    pending: state === 'connecting',
+  }
 }
 
-function isLinked(): boolean {
+function statusLabel(snap: StatusSnapshot): string {
+  if (snap.connected) return '已连接'
+  if (snap.pending) return '连接中'
+  return '未连接'
+}
+
+function statusBadgeClass(snap: StatusSnapshot): string {
+  if (snap.connected) return 'is-ok'
+  if (snap.pending) return 'is-pending'
+  return 'is-off'
+}
+
+function renderStatusHtml(snap: StatusSnapshot): string {
+  const foot =
+  snap.connected || snap.pending
+    ? ''
+    : '<div class="eruda-mcp-status-foot">填写 Relay 地址后点「连接 MCP」</div>'
+  return `
+    <div class="eruda-mcp-status-head">
+      <span class="eruda-mcp-badge ${statusBadgeClass(snap)}">${escapeHtml(statusLabel(snap))}</span>
+    </div>
+    <div class="eruda-mcp-kv"><span class="k">Relay</span><span class="v">${escapeHtml(snap.relay)}</span></div>
+    <div class="eruda-mcp-kv"><span class="k">Session</span><span class="v">${escapeHtml(snap.session)}</span></div>
+    ${foot}
+  `
+}
+
+function isMcpConnected(): boolean {
   const client = getActiveBridge()
-  return !!client && client.getConnectionState() !== 'disconnected'
+  return !!client && client.isConnected() && activeRelayMatchesSelection(client)
 }
 
-/** Eruda DevTools tab bar (undocumented). */
+function isMcpConnecting(): boolean {
+  const client = getActiveBridge()
+  return (
+    client?.getConnectionState() === 'connecting' &&
+    !!client &&
+    activeRelayMatchesSelection(client)
+  )
+}
+
+/** Drop WS when the selected relay no longer matches the active session. */
+function syncBridgeOnRelayTargetChange(nextRelayUrl: string): void {
+  const client = getActiveBridge()
+  if (client && relayWsBasesMatch(client.getConfig().relayUrl, nextRelayUrl)) {
+    notifyMcpPanelStatus()
+    return
+  }
+  if (client) {
+    disconnectBridge()
+    pendingHistoryLabel = null
+    pendingHistoryRelayUrl = undefined
+    console.info('[eruda-ai] MCP disconnected (relay target changed)')
+  }
+  notifyMcpPanelStatus()
+  if (shouldAutoConnectMcp()) connectMcp()
+}
+
 interface ErudaTabBar {
   length: number
   remove(id: string): void
@@ -250,7 +593,6 @@ function mcpTabInsertIndex(eruda: typeof erudaTypes): number {
   return 1
 }
 
-/** Place MCP tab immediately after Console (Eruda.add inserts before Settings). */
 export function placeMcpTabAfterConsole(eruda: typeof erudaTypes): void {
   const tab = (eruda.get() as { _tab?: ErudaTabBar })._tab
   if (!tab?.remove || !tab.insert) return
@@ -260,40 +602,40 @@ export function placeMcpTabAfterConsole(eruda: typeof erudaTypes): void {
   tab.updateSlider?.()
 }
 
-function applyHostPortInput(hostPortInput: string): string | null {
-  const normalized = normalizeRelayHostPort(hostPortInput)
-  if (!normalized) return null
-  const relayUrl = hostPortToRelayUrl(normalized)
-  saveLastRelayHostPort(normalized)
-  addRelayHostHistory(normalized)
+function applyRelayInput(input: string): string | null {
+  const coerced = coerceRelayInput(input)
+  if (!coerced) {
+    if (input.trim()) {
+      setMcpPanelRelayUrl(input.trim())
+      saveLastRelayTarget(input.trim(), input.trim())
+      syncBridgeOnRelayTargetChange(input.trim())
+    }
+    return input.trim() || null
+  }
+  const { relayUrl, label } = coerced
+  pendingHistoryLabel = label
+  pendingHistoryRelayUrl = relayUrl
+  saveLastRelayTarget(label, relayUrl)
   setMcpPanelRelayUrl(relayUrl)
-  return normalized
+  syncBridgeOnRelayTargetChange(relayUrl)
+  return label
 }
 
-function toggleMcpLink(hostPortInput?: string): boolean {
-  if (isLinked()) {
+function toggleMcpLink(relayInput?: string): boolean {
+  if (isMcpConnected() || isMcpConnecting()) {
     disconnectBridge()
+    pendingHistoryLabel = null
+    pendingHistoryRelayUrl = undefined
     console.info('[eruda-ai] MCP disconnected')
+    notifyMcpPanelStatus()
     return true
   }
-  if (hostPortInput !== undefined) {
-    const applied = applyHostPortInput(hostPortInput)
-    if (!applied) return false
-  }
-  const resolved = resolveMcpBridgeConfig()
-  if (!resolved.relayUrl?.trim()) {
-    console.warn('[eruda-ai] MCP: set relay IP:port (dev machine LAN), not the page domain')
-    return false
-  }
-  connectBridge({
-    ...resolved,
-    clientVersion: '0.1.0',
-  })
-  console.info('[eruda-ai] MCP connecting', resolved.sessionId, resolved.relayUrl)
-  return true
+  return connectMcp(relayInput)
 }
 
 export function registerMcpPanel(eruda: typeof erudaTypes): void {
+  if (mcpPanelRegistered || eruda.get('mcp')) return
+  mcpPanelRegistered = true
   eruda.add(instance => {
     class McpBridgePanel extends instance.Tool {
       private _$el!: LiciaEl
@@ -301,6 +643,8 @@ export function registerMcpPanel(eruda: typeof erudaTypes): void {
       private _onPanelClick: ((ev: MouseEvent) => void) | null = null
       private _style: HTMLStyleElement | null = null
       private _statusTimer: ReturnType<typeof setInterval> | null = null
+      private _historySynced = false
+      private readonly _onBridgeStateChange = () => this.refreshStatus()
 
       constructor() {
         super()
@@ -314,38 +658,73 @@ export function registerMcpPanel(eruda: typeof erudaTypes): void {
         $el.html(`
           <div class="eruda-mcp-panel">
             <h3>MCP</h3>
-            <label class="eruda-mcp-label">Relay 地址（IP:端口）</label>
-            <div class="eruda-mcp-field">
-              <input type="text" class="eruda-mcp-input" placeholder="192.168.1.2:9240" autocomplete="off" />
+            <p class="eruda-mcp-hint">日志在 <strong>Console</strong> 页；连接后通过 WebSocket 上报到 relay。</p>
+            <div class="eruda-mcp-card">
+              <div class="eruda-mcp-row">
+                <span>打开页面时自动连接</span>
+                <button type="button" class="eruda-mcp-switch" aria-pressed="false">关</button>
+              </div>
             </div>
-            <div class="eruda-mcp-err" hidden></div>
-            <ul class="eruda-mcp-history"></ul>
-            <div class="eruda-mcp-history-bar">
-              <button type="button" class="eruda-mcp-clear">清空全部历史</button>
-            </div>
+            <section class="eruda-mcp-section">
+              <div class="eruda-mcp-section-head">
+                <span class="eruda-mcp-section-title">Relay</span>
+              </div>
+              <div class="eruda-mcp-field">
+                <input type="text" class="eruda-mcp-input" placeholder="192.168.x.x:3080 或 host/eruda-mcp" autocomplete="off" spellcheck="false" />
+              </div>
+              <div class="eruda-mcp-err" hidden></div>
+            </section>
+            <section class="eruda-mcp-section">
+              <div class="eruda-mcp-section-head">
+                <span class="eruda-mcp-section-title">最近成功</span>
+                <button type="button" class="eruda-mcp-clear">清空</button>
+              </div>
+              <ul class="eruda-mcp-history"></ul>
+            </section>
             <button type="button" class="eruda-mcp-toggle">连接 MCP</button>
-            <div class="eruda-mcp-status"></div>
+            <div class="eruda-mcp-status-card">
+              <div class="eruda-mcp-status"></div>
+            </div>
           </div>
         `)
 
         const host = liciaHost($el)
+        host?.classList.add('eruda-mcp-panel-host')
         this._panelRoot =
           host?.querySelector('.eruda-mcp-panel') ??
           (host?.firstElementChild as HTMLElement | null) ??
           host
 
         const input = this._panelRoot?.querySelector('.eruda-mcp-input') as HTMLInputElement | null
-        if (input) input.value = defaultHostPortForInput()
+        if (input) {
+          input.value = defaultRelayInputValue()
+          input.addEventListener('change', () => {
+            const value = input.value
+            if (!value.trim()) return
+            applyRelayInput(value)
+            this.setError('')
+            this.refreshStatus()
+          })
+        }
 
+        this.refreshAutoLinkSwitch()
         this._onPanelClick = (ev: MouseEvent) => {
           const target = ev.target as HTMLElement | null
           if (!target) return
+
+          if (target.closest('.eruda-mcp-switch')) {
+            ev.preventDefault()
+            const next = !loadMcpAutoLink(true)
+            saveMcpAutoLink(next)
+            this.refreshAutoLinkSwitch()
+            return
+          }
 
           if (target.closest('.eruda-mcp-toggle')) {
             ev.preventDefault()
             const value = input?.value ?? ''
             const ok = toggleMcpLink(value)
-            if (!ok) this.setError('地址格式无效，示例：192.168.1.2:9240')
+            if (!ok) this.setError('无法解析地址，请检查 relay 输入')
             else this.setError('')
             this.refreshStatus()
             this.renderHistory()
@@ -353,19 +732,18 @@ export function registerMcpPanel(eruda: typeof erudaTypes): void {
           }
 
           const pick = target.closest('.eruda-mcp-pick') as HTMLButtonElement | null
-          if (pick?.dataset.hostPort && input) {
-            input.value = pick.dataset.hostPort
-            applyHostPortInput(pick.dataset.hostPort)
+          if (pick?.dataset.relayLabel && input) {
+            input.value = pick.dataset.relayLabel
+            applyRelayInput(pick.dataset.relayLabel)
             this.setError('')
             this.refreshStatus()
-            this.renderHistory()
             return
           }
 
           const del = target.closest('.eruda-mcp-del') as HTMLButtonElement | null
-          if (del?.dataset.hostPort) {
+          if (del?.dataset.relayLabel) {
             ev.preventDefault()
-            removeRelayHostHistory(del.dataset.hostPort)
+            removeRelayHostHistory(del.dataset.relayLabel)
             this.renderHistory()
             return
           }
@@ -378,11 +756,24 @@ export function registerMcpPanel(eruda: typeof erudaTypes): void {
         }
         this._panelRoot?.addEventListener('click', this._onPanelClick)
 
-        const override = relayUrlFromLastHost()
+        const override = relayFromLastTarget()
         if (override) setMcpPanelRelayUrl(override)
 
         this.renderHistory()
         this.refreshStatus()
+        panelStatusSink = this._onBridgeStateChange
+        if (shouldAutoConnectMcp() && !isMcpConnected() && !isMcpConnecting()) autoConnectMcp()
+        this.refreshStatus()
+      }
+
+      refreshAutoLinkSwitch() {
+        const on = loadMcpAutoLink(true)
+        const btn = this._panelRoot?.querySelector('.eruda-mcp-switch')
+        if (btn) {
+          btn.textContent = on ? '开' : '关'
+          btn.classList.toggle('is-on', on)
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false')
+        }
       }
 
       setError(msg: string) {
@@ -405,7 +796,7 @@ export function registerMcpPanel(eruda: typeof erudaTypes): void {
         if (clearBtn) clearBtn.disabled = entries.length === 0
 
         if (entries.length === 0) {
-          list.innerHTML = `<li class="eruda-mcp-history-empty">暂无历史（连接成功后会记住，最多 20 条）</li>`
+          list.innerHTML = `<li class="eruda-mcp-history-empty">暂无成功记录（连上后自动记住，最多 20 条）</li>`
           return
         }
 
@@ -413,27 +804,44 @@ export function registerMcpPanel(eruda: typeof erudaTypes): void {
           .map(
             e => `
           <li class="eruda-mcp-history-item">
-            <button type="button" class="eruda-mcp-pick" data-host-port="${escapeAttr(e.hostPort)}" title="${escapeAttr(e.hostPort)}">${escapeHtml(e.hostPort)}</button>
-            <button type="button" class="eruda-mcp-del" data-host-port="${escapeAttr(e.hostPort)}" aria-label="删除">×</button>
+            <button type="button" class="eruda-mcp-pick" data-relay-label="${escapeAttr(e.label)}" data-relay-url="${escapeAttr(e.relayUrl ?? '')}" title="${escapeAttr(e.label)}">${escapeHtml(e.label)}</button>
+            <button type="button" class="eruda-mcp-del" data-relay-label="${escapeAttr(e.label)}" aria-label="删除">×</button>
           </li>`,
           )
           .join('')
       }
 
       refreshStatus() {
-        const on = isLinked()
+        const client = getActiveBridge()
+        const connected = isMcpConnected()
+        const connecting = isMcpConnecting()
+        if (connected && !this._historySynced) {
+          this._historySynced = true
+          this.renderHistory()
+        }
+        if (!connected) this._historySynced = false
         const btn = this._panelRoot?.querySelector('.eruda-mcp-toggle')
         if (btn) {
-          btn.textContent = on ? '断开 MCP' : '连接 MCP'
-          btn.classList.toggle('is-on', on)
+          btn.textContent = connected
+            ? '断开 MCP'
+            : connecting
+              ? '取消连接'
+              : '连接 MCP'
+          btn.classList.toggle('is-on', connected)
         }
+        const snap = statusSnapshot()
+        const card = this._panelRoot?.querySelector('.eruda-mcp-status-card')
+        card?.classList.toggle('is-connected', snap.connected)
+        card?.classList.toggle('is-pending', snap.pending)
         const el = this._panelRoot?.querySelector('.eruda-mcp-status')
-        if (el) el.textContent = statusText()
+        if (el) el.innerHTML = renderStatusHtml(snap)
       }
 
       show() {
         this._$el.show()
         this.renderHistory()
+        this.refreshAutoLinkSwitch()
+        if (shouldAutoConnectMcp() && !isMcpConnected() && !isMcpConnecting()) autoConnectMcp()
         this.refreshStatus()
         this._statusTimer = setInterval(() => this.refreshStatus(), 1000)
         return this
@@ -449,6 +857,7 @@ export function registerMcpPanel(eruda: typeof erudaTypes): void {
       }
 
       destroy() {
+        if (panelStatusSink === this._onBridgeStateChange) panelStatusSink = null
         if (this._panelRoot && this._onPanelClick) {
           this._panelRoot.removeEventListener('click', this._onPanelClick)
         }

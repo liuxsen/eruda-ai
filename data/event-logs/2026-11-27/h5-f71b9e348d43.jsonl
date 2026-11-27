@@ -1,0 +1,10 @@
+{"type":"meta","pageUrl":"http://localhost:3000/ssr/","userAgent":"Mozilla/5.0 (Linux; Android 13; V2134A) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 BTF-DevBridge","sessionId":"h5-f71b9e348d43","clientVersion":"0.1.0","ts":1795762160576}
+{"type":"console","level":"info","args":["[eruda-ai] MCP connecting","h5-f71b9e348d43","ws://localhost:3080/eruda-mcp/ws"],"ts":1795762160576,"pageUrl":"http://localhost:3000/ssr/"}
+{"type":"console","level":"warn","args":["[eruda-ai] MCP WebSocket error","ws://localhost:3080/eruda-mcp/ws?sessionId=h5-f71b9e348d43&token=dev"],"ts":1795762160712,"pageUrl":"http://localhost:3000/ssr/"}
+{"type":"console","level":"warn","args":["[eruda-ai] MCP WebSocket closed",1006,"","ws://localhost:3080/eruda-mcp/ws?sessionId=h5-f71b9e348d43&token=dev"],"ts":1795762160712,"pageUrl":"http://localhost:3000/ssr/"}
+{"type":"network","phase":"request","url":"/ssr/_nuxt/builds/meta/dev.json","method":"GET","requestHeaders":{},"ts":1795762161113,"pageUrl":"http://localhost:3000/ssr/"}
+{"type":"network","phase":"response","url":"/ssr/_nuxt/builds/meta/dev.json","method":"GET","status":200,"durationMs":18,"responsePreview":"{\"id\":\"dev\",\"timestamp\":1795761748448,\"prerendered\":[]}","ts":1795762161130,"pageUrl":"http://localhost:3000/ssr/"}
+{"type":"console","level":"warn","args":["[eruda-ai] MCP WebSocket error","ws://localhost:3080/eruda-mcp/ws?sessionId=h5-f71b9e348d43&token=dev"],"ts":1795762161833,"pageUrl":"http://localhost:3000/ssr/"}
+{"type":"console","level":"warn","args":["[eruda-ai] MCP WebSocket closed",1006,"","ws://localhost:3080/eruda-mcp/ws?sessionId=h5-f71b9e348d43&token=dev"],"ts":1795762161833,"pageUrl":"http://localhost:3000/ssr/"}
+{"type":"console","level":"warn","args":["[eruda-ai] MCP WebSocket error","ws://localhost:3080/eruda-mcp/ws?sessionId=h5-f71b9e348d43&token=dev"],"ts":1795762163879,"pageUrl":"http://localhost:3000/ssr/"}
+{"type":"console","level":"warn","args":["[eruda-ai] MCP WebSocket closed",1006,"","ws://localhost:3080/eruda-mcp/ws?sessionId=h5-f71b9e348d43&token=dev"],"ts":1795762163880,"pageUrl":"http://localhost:3000/ssr/"}

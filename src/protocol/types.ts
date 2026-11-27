@@ -1,6 +1,13 @@
-export type MessageDir = 'up' | 'down'
-
 export type ConsoleLevel = 'log' | 'info' | 'warn' | 'error' | 'debug'
+
+export type ConsoleGroupPhase = 'start' | 'end'
+
+/** Mirrors DevTools `console.group` / `groupCollapsed` / `groupEnd` nesting. */
+export interface ConsoleGroupMeta {
+  phase: ConsoleGroupPhase
+  depth: number
+  collapsed?: boolean
+}
 
 export type NetworkPhase = 'request' | 'response' | 'error'
 
@@ -12,6 +19,33 @@ export interface UpConsole {
   args: unknown[]
   ts: number
   stack?: string
+  group?: ConsoleGroupMeta
+  /** `location.href` when the line was logged */
+  pageUrl?: string
+}
+
+export interface ConsoleBundleLine {
+  level: ConsoleLevel
+  args: unknown[]
+  ts: number
+}
+
+/** Emitted once per `console.groupEnd` — authoritative bundle from the client. */
+export interface UpConsoleBundle {
+  type: 'consoleBundle'
+  title: string
+  titleArgs: unknown[]
+  collapsed: boolean
+  depth: number
+  lines: ConsoleBundleLine[]
+  related?: ConsoleBundleLine[]
+  bundleKind?: 'native-http' | 'generic'
+  path?: string
+  input?: unknown
+  output?: unknown
+  ts: number
+  endTs: number
+  pageUrl?: string
 }
 
 export interface UpNetwork {
@@ -24,6 +58,7 @@ export interface UpNetwork {
   requestHeaders?: Record<string, string>
   responsePreview?: string
   ts: number
+  pageUrl?: string
 }
 
 export interface UpError {
@@ -31,6 +66,7 @@ export interface UpError {
   message: string
   stack?: string
   ts: number
+  pageUrl?: string
 }
 
 export interface UpMeta {
@@ -52,7 +88,7 @@ export interface UpCommandResult {
   ts: number
 }
 
-export type UpEvent = UpConsole | UpNetwork | UpError | UpMeta | UpCommandResult
+export type UpEvent = UpConsole | UpConsoleBundle | UpNetwork | UpError | UpMeta | UpCommandResult
 
 export interface DownCommandBase {
   commandId: string

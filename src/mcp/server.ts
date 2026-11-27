@@ -4,13 +4,16 @@ import {
   CallToolRequestSchema,
   ListToolsRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js'
+import type { UpEvent } from '../protocol/index.js'
+import { extractNativeHttpCalls, isFailedNativeHttpCall } from '../relay/nativeHttp.js'
 import { ensureRelayRunning } from './ensureRelay.js'
+import { resolveRelayRequestUrl } from './relayUrl.js'
 
-const relayUrl = process.env.ERUDA_AI_RELAY_URL ?? 'http://127.0.0.1:9240'
+const relayUrl = process.env.ERUDA_AI_RELAY_URL ?? 'http://127.0.0.1:3080'
 const relayToken = process.env.ERUDA_AI_RELAY_TOKEN ?? 'dev'
 
 async function relayFetch(path: string, init?: RequestInit): Promise<unknown> {
-  const url = new URL(path, relayUrl)
+  const url = resolveRelayRequestUrl(relayUrl, path)
   url.searchParams.set('token', relayToken)
   const headers = new Headers(init?.headers)
   headers.set('x-eruda-ai-token', relayToken)
@@ -35,26 +38,30 @@ export async function startMcp(): Promise<void> {
     tools: [
       {
         name: 'list_sessions',
-        description: 'List mobile debug sessions on the relay',
+        description: 'List mobile debug sessions on the relay. See GET /api/ai/capabilities on relay.',
         inputSchema: { type: 'object', properties: {} },
       },
       {
         name: 'get_events',
-        description: 'Get console/error/meta events for a session',
+        description:
+          'Get console/error/meta events for a session. Supports q (whitespace tokens), before (older history). Full matrix: GET /api/ai/capabilities on relay.',
         inputSchema: {
           type: 'object',
           properties: {
             sessionId: { type: 'string' },
             since: { type: 'number' },
+            before: { type: 'number', description: 'Return events older than this timestamp' },
             limit: { type: 'number' },
             types: { type: 'string', description: 'comma-separated event types' },
+            q: { type: 'string', description: 'Search tokens (all must match)' },
           },
           required: ['sessionId'],
         },
       },
       {
         name: 'get_network',
-        description: 'Get network events, optionally failed only',
+        description:
+          'Get Native-HTTP API calls parsed from console input/output pairs (not raw XHR). failedOnly filters non-zero business codes.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -118,6 +125,31 @@ export async function startMcp(): Promise<void> {
           required: ['sessionId', 'kind'],
         },
       },
+      {
+        name: 'query_app_logs',
+        description:
+          'Query eruda-server Winston logs (relay process, not device console). See GET /api/ai/capabilities.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            limit: { type: 'number' },
+            level: { type: 'string', description: 'e.g. info, warn, error' },
+            q: { type: 'string', description: 'Substring filter' },
+          },
+        },
+      },
+      {
+        name: 'clear_session_events',
+        description:
+          'Clear in-memory session events and JSONL for a session. Confirm with user first. See GET /api/ai/capabilities.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            sessionId: { type: 'string' },
+          },
+          required: ['sessionId'],
+        },
+      },
     ],
   }))
 
@@ -136,9 +168,28 @@ export async function startMcp(): Promise<void> {
       if (name === 'get_events') {
         const q = new URLSearchParams()
         if (a.since != null) q.set('since', String(a.since))
+        if (a.before != null) q.set('before', String(a.before))
         if (a.limit != null) q.set('limit', String(a.limit))
         if (a.types) q.set('types', String(a.types))
+        if (a.q) q.set('q', String(a.q))
         const data = await relayFetch(`/api/sessions/${encodeURIComponent(sessionId)}/events?${q}`)
+        return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] }
+      }
+
+      if (name === 'query_app_logs') {
+        const q = new URLSearchParams()
+        if (a.limit != null) q.set('limit', String(a.limit))
+        if (a.level) q.set('level', String(a.level))
+        if (a.q) q.set('q', String(a.q))
+        const suffix = q.toString() ? `?${q}` : ''
+        const data = await relayFetch(`/api/app-logs${suffix}`)
+        return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] }
+      }
+
+      if (name === 'clear_session_events') {
+        const data = await relayFetch(`/api/sessions/${encodeURIComponent(sessionId)}/events`, {
+          method: 'DELETE',
+        })
         return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] }
       }
 
@@ -154,9 +205,8 @@ export async function startMcp(): Promise<void> {
         )) as { events?: Array<{ type: string; level?: string; status?: number; phase?: string; message?: string }> }
         const list = events.events ?? []
         const errors = list.filter(e => e.type === 'error' || e.level === 'error')
-        const netFail = list.filter(
-          e => e.type === 'network' && (e.phase === 'error' || (e.status ?? 0) >= 400),
-        )
+        const nativeCalls = extractNativeHttpCalls(list as UpEvent[])
+        const netFail = nativeCalls.filter(isFailedNativeHttpCall)
         const summary = {
           sessionId,
           errorCount: errors.length,

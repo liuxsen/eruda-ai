@@ -12,7 +12,7 @@ describe('normalizeRelayHostPort', () => {
   })
 
   it('defaults port', () => {
-    assert.equal(normalizeRelayHostPort('10.0.0.5'), '10.0.0.5:9240')
+    assert.equal(normalizeRelayHostPort('10.0.0.5'), '10.0.0.5:3080')
   })
 
   it('parses ws url', () => {
@@ -38,12 +38,18 @@ describe('isRelayDevHost', () => {
 })
 
 describe('hostPortToRelayUrl', () => {
-  it('builds ws path', () => {
-    assert.equal(hostPortToRelayUrl('192.168.1.2:9240', 'http:'), 'ws://192.168.1.2:9240/ws')
+  it('builds ws relay path', () => {
+    assert.equal(
+      hostPortToRelayUrl('192.168.1.2:3080', 'http:'),
+      'ws://192.168.1.2:3080/eruda-mcp/ws',
+    )
   })
 
-  it('builds wss path for https pages', () => {
-    assert.equal(hostPortToRelayUrl('192.168.1.2:9240', 'https:'), 'wss://192.168.1.2:9240/ws')
+  it('builds wss for https pages', () => {
+    assert.equal(
+      hostPortToRelayUrl('192.168.1.2:3080', 'https:'),
+      'wss://192.168.1.2:3080/eruda-mcp/ws',
+    )
   })
 
   it('parses wss url into host:port', () => {
